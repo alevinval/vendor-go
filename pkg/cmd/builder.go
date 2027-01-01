@@ -36,6 +36,7 @@ func (b *builder) buildCobra() *cobra.Command {
 	rootCmd := newRootCmd(b.commandName, b.debugFlag)
 	rootCmd.AddCommand(newInitCmd(controller))
 	rootCmd.AddCommand(newAddCmd(controller))
+	rootCmd.AddCommand(newFiltersCmd(controller))
 	rootCmd.AddCommand(newInstallCmd(controller))
 	rootCmd.AddCommand(newUpdateCmd(controller))
 	rootCmd.AddCommand(newCleanCacheCmd(controller))
@@ -70,9 +71,7 @@ func newInitCmd(controller *control.Controller) *cobra.Command {
 }
 
 func newAddCmd(controller *control.Controller) *cobra.Command {
-	targets := []string{}
-	ignores := []string{}
-	extensions := []string{}
+	filters := vending.NewFilters()
 
 	addCmd := &cobra.Command{
 		Use:   "add [url] [branch]",
@@ -82,11 +81,6 @@ func newAddCmd(controller *control.Controller) *cobra.Command {
 			url := args[0]
 			branch := args[1]
 
-			filters := vending.NewFilters().
-				AddTarget(targets...).
-				AddIgnore(ignores...).
-				AddExtension(extensions...)
-
 			err := controller.AddDependency(url, branch, filters)
 
 			if err != nil {
@@ -95,10 +89,7 @@ func newAddCmd(controller *control.Controller) *cobra.Command {
 		},
 	}
 
-	addCmd.PersistentFlags().StringArrayVarP(&targets, "targets", "t", []string{}, "targeted paths")
-	addCmd.PersistentFlags().StringArrayVarP(&ignores, "ignores", "i", []string{}, "ignored paths")
-	addCmd.PersistentFlags().StringArrayVarP(&extensions, "ext", "e", []string{}, "targeted file extensions paths")
-
+	bindFilterFlags(addCmd, filters)
 	return addCmd
 }
 
